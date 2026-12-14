@@ -1,0 +1,98 @@
+@import url('https://fonts.googleapis.com/css2?family=Archivo+Black&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@200..1000&display=swap');
+@import 'tailwindcss';
+
+:root {
+	--black: #1c1c1c;
+	--black2: #252525;
+	--white: #e8f3f1;
+	--grey: #a7a7a7;
+	--yellow: #e6c77d;
+	--green1: #a5f6de;
+	--green2: #bacac5;
+	--green3: #4d635c;
+	--green4: #50c878;
+	--purple1: #eedeff;
+	--purple2: #e2baff;
+	--purple3: #b6a7dc;
+	--red: #ee2c2c;
+	--blue2: #4ecdc4;
+	--blue: #0096ff;
+}
+
+body {
+	background-color: var(--black);
+	color: var(--white);
+	font-family: 'Archivo Black', sans-serif;
+	font-weight: 400;
+	font-style: normal;
+}
+
+.nunito {
+	font-family: 'Nunito', sans-serif;
+	font-optical-sizing: auto;
+	font-weight: 400;
+	font-style: normal;
+}
+
+button:disabled {
+	border: 1px solid var(--grey);
+	color: var(--grey);
+	background: none;
+}
+button:disabled:hover {
+	background: none;
+	color: var(--grey);
+}
+
+.button-primary {
+	height: fit-content;
+	border: 1px solid var(--white);
+	border-radius: 10px;
+	background-color: var(--white);
+	padding: 0.5rem;
+	color: var(--black);
+	transition-property: color, background-color;
+	transition-timing-function: var(--tw-ease, var(--default-transition-timing-function));
+	transition-duration: 200ms;
+}
+.button-primary:hover {
+	background-color: var(--black2);
+	color: var(--white);
+	scale: 105%;
+}
+
+.button-accent {
+	height: fit-content;
+	border: 1px solid var(--green3);
+	border-radius: 10px;
+	background-color: var(--green3);
+	padding: 0.5rem;
+	color: var(--white);
+	transition-property: color, background-color;
+	transition-timing-function: var(--tw-ease, var(--default-transition-timing-function));
+	transition-duration: 200ms;
+}
+.button-accent:hover {
+	background-color: var(--black2);
+	color: var(--green3);
+	scale: 105%;
+}
+
+.button-destructive {
+	height: fit-content;
+	border: 1px solid #3c3c3c;
+	border-radius: 10px;
+	background-color: #3c3c3c;
+	padding: 0.5rem;
+	color: var(--white);
+	transition-property: color, background-color, border;
+	transition-timing-function: var(--tw-ease, var(--default-transition-timing-function));
+	transition-duration: 200ms;
+}
+.button-destructive:hover {
+	background-color: var(--black2);
+	border: 1px solid var(--red);
+	color: var(--red);
+	scale: 105%;
+}
