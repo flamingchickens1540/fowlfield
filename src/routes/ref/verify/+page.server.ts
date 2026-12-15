@@ -1,7 +1,8 @@
 import { currentMatch, updateMatch } from '#lib';
 import { fail } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
-import { Cone, type MatchData } from '#lib/types.ts';
+import { Card, Cone, RobotType, type MatchData } from '#lib/types.ts';
+import { getRobots, updateRobot } from '#lib/server/db/index.ts';
 
 export const load: PageServerLoad = async () => {
 	return { match: currentMatch };
@@ -41,5 +42,27 @@ export const actions = {
 		matchCopy.blueScore.penalty = Number(bluePenalty);
 		matchCopy.refVerified = true;
 		await updateMatch(matchCopy);
+	},
+	toggleType: async ({ request }) => {
+		const form = await request.formData();
+		const number = form.get('number')?.toString();
+		const updateThing = form.get('update')?.toString();
+		const robot = (await getRobots()).find((r) => r.number == number);
+		if (!robot) {
+			console.error('Impossible invalid robot number');
+			return fail(400, 'Invalid Robot number');
+		}
+		if (updateThing == 'type') {
+			if (robot.type == RobotType.Bot) robot.type = RobotType.MiniBot;
+			else if (robot.type == RobotType.MiniBot) robot.type = RobotType.Bot;
+		} else if (updateThing == 'card') {
+			if (robot.card == Card.None) robot.card = Card.Yellow;
+			else if (robot.card == Card.Yellow) robot.card = Card.Red;
+			else if (robot.card == Card.Red) robot.card = Card.None;
+		} else {
+			console.error('Impossible update type');
+			return fail(400, 'Invalid update type');
+		}
+		await updateRobot(robot);
 	}
 } satisfies Actions;

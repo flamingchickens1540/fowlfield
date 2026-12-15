@@ -1,10 +1,15 @@
 <script lang="ts">
-	import { Cone, type MatchData } from '#lib/types.ts';
+	import Badge from '../../components/badge.svelte';
+
+	import { Cone, type MatchData, type Robot } from '#lib/types.ts';
 	import { enhance } from '$app/forms';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import { fade } from 'svelte/transition';
+	import { Card as CardEnum } from '#lib/types.ts';
 	import Card from '../../components/card.svelte';
 	import Input from '../../components/input.svelte';
+	import Selelct from '../../components/selelct.svelte';
 
 	const { data } = $props();
 	// svelte-ignore state_referenced_locally
@@ -14,6 +19,17 @@
 	let stack = $derived(match.fieldData[currentPos]);
 	let editedList: Cone[] = $state([]);
 	let editing = $state(false);
+
+	let showCardModal = $state(false);
+	const allRobots: Robot[] = $derived(
+		[
+			...Object.values(match.redRobots),
+			...Object.values(match.blueRobots),
+			...Object.values(match.redMiniBots),
+			...Object.values(match.blueMiniBots)
+		].filter((r) => r.number !== '')
+	);
+	let selectedCardRobot: Robot = $derived(allRobots[0]);
 </script>
 
 <div class="h-screen">
@@ -131,6 +147,9 @@
 				<Input label="Blue Penalty Points" id="bluePenalty" bind:value={match.blueScore.penalty}
 				></Input>
 			</span>
+			<button class="button-secondary" type="button" onclick={() => (showCardModal = true)}
+				>Edit Cards</button
+			>
 
 			{#each ['Red', 'Blue'] as color (color)}
 				{@const score = color === 'Red' ? match.redScore : match.blueScore}
@@ -151,3 +170,46 @@
 		</form>
 	{/if}
 </div>
+
+{#if showCardModal && selectedCardRobot}
+	<div
+		transition:fade={{ duration: 250 }}
+		class="fixed inset-0 z-50 flex items-center justify-center bg-(--black)/50 text-3xl"
+	>
+		<div
+			class="flex h-fit w-100 flex-col items-center justify-center gap-3 rounded-lg border border-(--white)/10 bg-(--black2) p-4 pr-20 pl-20 text-center shadow-lg"
+		>
+			<h1>Edit Cards</h1>
+			<Selelct
+				label="Robot"
+				options={allRobots}
+				getLabel={(r: Robot) => r.number}
+				bind:value={selectedCardRobot}
+			></Selelct>
+			<form
+				method="post"
+				action="?/toggleType"
+				use:enhance={() => {
+					return async ({ result }) => {
+						// match is a snapshot of load data, so cycle the card locally on success
+						if (result.type === 'success')
+							selectedCardRobot.card = (selectedCardRobot.card + 1) % 3;
+					};
+				}}
+			>
+				<input type="hidden" name="number" value={selectedCardRobot.number} />
+				<input type="hidden" name="update" value="card" />
+				<button>
+					{#if selectedCardRobot.card == CardEnum.Yellow}
+						<Badge color="yellow">Yellow Card</Badge>
+					{:else if selectedCardRobot.card == CardEnum.Red}
+						<Badge color="red">Red Card</Badge>
+					{:else}
+						<Badge color="grey">No Card</Badge>
+					{/if}
+				</button>
+			</form>
+			<button class="button-primary" onclick={() => (showCardModal = false)}>Close</button>
+		</div>
+	</div>
+{/if}

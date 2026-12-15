@@ -1,5 +1,7 @@
 <script lang="ts">
 	import logo from '#lib/assets/cone-zone.png';
+	import { Card } from '#lib/types.ts';
+	import type { Robot } from '#lib/types.ts';
 	const { data } = $props();
 	const match = $derived(data.currentMatch);
 	let winner = $derived.by(() => {
@@ -9,6 +11,27 @@
 	});
 	const slots = ['bot1', 'bot2', 'bot3'] as const;
 </script>
+
+{#snippet bot(robot: Robot)}
+	<div class="flex items-center gap-3">
+		<p class="nunito text-5xl text-(--whtie)">{robot.number}</p>
+		<span
+			aria-hidden={robot.card == Card.None}
+			class="flex h-11 w-9 items-center justify-center rounded-md border border-(--black) bg-(--white) {robot.card ==
+			Card.None
+				? 'invisible'
+				: ''}"
+		>
+			<span
+				role="img"
+				aria-label={robot.card == Card.Red ? 'Red card' : 'Yellow card'}
+				class="h-8 w-5 rounded-xs border border-(--black) {robot.card == Card.Red
+					? 'bg-[#e11d2e]'
+					: 'bg-(--yellow)'}"
+			></span>
+		</span>
+	</div>
+{/snippet}
 
 <div class="flex h-screen w-screen items-center justify-center bg-(--green4)">
 	<div class="relative flex h-180 w-280 flex-col rounded-sm border-2 border-(--black)">
@@ -49,12 +72,12 @@
 					class="ml-10 flex size-fit flex-col items-center justify-center gap-3 rounded-md border border-(--black) bg-(--red) p-8"
 				>
 					{#each slots as slot (slot)}
-						<p class="nunito text-5xl text-(--whtie)">{match.redRobots[slot].number}</p>
+						{@render bot(match.redRobots[slot])}
 					{/each}
 					{#if match.redMiniBots.bot1.number != ''}
 						<div class="h-1 w-[80%] bg-(--black)"></div>
 						{#each slots as slot (slot)}
-							<p class="nunito text-5xl text-(--whtie)">{match.redMiniBots[slot].number}</p>
+							{@render bot(match.redMiniBots[slot])}
 						{/each}
 					{/if}
 				</div>
@@ -90,12 +113,12 @@
 					class="mr-10 flex size-fit flex-col items-center justify-center gap-3 rounded-md border border-(--black) bg-(--blue) p-8"
 				>
 					{#each slots as slot (slot)}
-						<p class="nunito text-5xl text-(--whtie)">{match.blueRobots[slot].number}</p>
+						{@render bot(match.blueRobots[slot])}
 					{/each}
 					{#if match.blueMiniBots.bot1.number != ''}
 						<div class="h-1 w-[80%] bg-(--black)"></div>
 						{#each slots as slot (slot)}
-							<p class="nunito text-5xl text-(--whtie)">{match.blueMiniBots[slot].number}</p>
+							{@render bot(match.blueMiniBots[slot])}
 						{/each}
 					{/if}
 				</div>
