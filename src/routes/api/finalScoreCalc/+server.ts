@@ -81,7 +81,7 @@ export const POST: RequestHandler = async () => {
 	// calc total score
 	currentMatch.redScore.total = 0;
 	currentMatch.blueScore.total = 0;
-	for (const key of Object.keys(currentMatch.redMiniBots) as (keyof Score)[]) {
+	for (const key of Object.keys(currentMatch.redScore) as (keyof Score)[]) {
 		currentMatch.redScore.total += currentMatch.redScore[key];
 		currentMatch.blueScore.total += currentMatch.blueScore[key];
 	}
@@ -94,6 +94,8 @@ export const POST: RequestHandler = async () => {
 		for (const slot of slots) {
 			currentMatch.redRobots[slot].RP += tieRp;
 			currentMatch.blueRobots[slot].RP += tieRp;
+			updateRobot(currentMatch.redRobots[slot]);
+			updateRobot(currentMatch.blueRobots[slot]);
 		}
 	} else {
 		const redWon = currentMatch.redScore.total > currentMatch.blueScore.total;

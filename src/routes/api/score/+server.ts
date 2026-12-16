@@ -17,13 +17,13 @@ export const POST: RequestHandler = async ({ request }) => {
 
 	//handle bonus bunny
 	if (cone === Cone.Bonus) {
-		stack.bonusActive = true;
 		if (!stack.bonusActive)
 			stack.cones.forEach((c) =>
 				c === Cone.Red
 					? currentMatch.redScore.bonusBunnyPoints++
 					: currentMatch.blueScore.bonusBunnyPoints++
 			);
+		stack.bonusActive = true;
 	}
 	stack.cones.push(cone);
 

@@ -14,14 +14,14 @@ export const actions = {
 		const raw = data.get('cones')?.toString();
 		const pos = Number(data.get('pos')?.toString());
 
-		if (typeof raw !== 'string' || !pos) {
+		if (typeof raw !== 'string' || !Number.isInteger(pos) || pos < 0 || pos > 8) {
 			return fail(400, { message: 'Missing match data' });
 		}
 
 		const cones: Cone[] = JSON.parse(raw);
 		const fieldData = currentMatch.fieldData;
 		fieldData[pos].cones = cones;
-		fieldData[pos].bonusActive = fieldData[pos - 1].cones.includes(Cone.Bonus);
+		fieldData[pos].bonusActive = cones.includes(Cone.Bonus);
 		updateMatch({
 			...currentMatch,
 			fieldData
@@ -35,9 +35,9 @@ export const actions = {
 		const redPenalty = data.get('redPenalty')?.toString();
 		const bluePenalty = data.get('bluePenalty')?.toString();
 		if (!redAuto || !blueAuto || !redPenalty || !bluePenalty)
-			throw fail(400, { message: 'missing data' });
+			return fail(400, { message: 'missing data' });
 		matchCopy.redScore.auto = Number(redAuto);
-		matchCopy.blueScore.auto = Number(bluePenalty);
+		matchCopy.blueScore.auto = Number(blueAuto);
 		matchCopy.redScore.penalty = Number(redPenalty);
 		matchCopy.blueScore.penalty = Number(bluePenalty);
 		matchCopy.refVerified = true;
