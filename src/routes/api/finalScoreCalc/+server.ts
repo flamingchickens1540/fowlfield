@@ -1,5 +1,6 @@
-import { currentMatch } from '#lib';
+import { currentMatch, updateMatch } from '#lib';
 import { updateRobot } from '#lib/server/db/index.ts';
+import { syncMatches, syncRankings } from '#lib/server/tba/index.ts';
 import { Cone, type Score } from '#lib/types.ts';
 import type { RequestHandler } from '@sveltejs/kit';
 
@@ -84,6 +85,7 @@ export const POST: RequestHandler = async () => {
 		currentMatch.redScore.total += currentMatch.redScore[key];
 		currentMatch.blueScore.total += currentMatch.blueScore[key];
 	}
+	updateMatch(currentMatch);
 
 	// calc rankings
 	const slots = ['bot1', 'bot2', 'bot3'] as const;
@@ -107,5 +109,10 @@ export const POST: RequestHandler = async () => {
 			await updateRobot(losers[slot]);
 		}
 	}
+
+	// push to tba
+	await syncMatches();
+	await syncRankings();
+
 	return Response.json({ success: true, currentMatch }, { status: 201 });
 };
