@@ -1,4 +1,4 @@
-import type { MatchData } from '#lib/types.ts';
+import type { MatchData, TimerState } from '#lib/types.ts';
 import { integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 
 export const sessions = sqliteTable('sessions', {
@@ -19,6 +19,9 @@ export const matches = sqliteTable('matches', {
 	key: text('key').primaryKey(),
 	phase: text('phase', { enum: ['Auto', 'Teleop', 'PreMatch', 'PreTele', 'PostMatch'] }).notNull(),
 	timer: text('timer').notNull(),
+	// RP has been awarded for this match; makes finalize safe to repeat
+	finalized: integer('finalized', { mode: 'boolean' }).notNull().default(false),
+	timerState: text('timer_state', { mode: 'json' }).$type<TimerState | null>(),
 	fieldData: text('field_data', { mode: 'json' }).$type<MatchData['fieldData']>().notNull(),
 	redScore: text('red_score', { mode: 'json' }).$type<MatchData['redScore']>().notNull(),
 	blueScore: text('blue_score', { mode: 'json' }).$type<MatchData['blueScore']>().notNull(),

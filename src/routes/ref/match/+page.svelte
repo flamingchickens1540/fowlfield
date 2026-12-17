@@ -48,6 +48,19 @@
 		clearInterval(updateInterval);
 	});
 
+	let tapError = $state('');
+	function checkOk(res: Response) {
+		if (res.ok) {
+			tapError = '';
+			return true;
+		}
+		tapError =
+			res.status === 401
+				? 'Logged out! Reload this page and log in again. Your last tap was NOT counted.'
+				: `Tap failed (${res.status}). Try again.`;
+		return false;
+	}
+
 	async function handleScore(pos: number) {
 		if (pos < 1 || pos > 9) throw new Error('how???');
 		const res = await fetch('/api/score', {
@@ -58,7 +71,7 @@
 				pos
 			})
 		});
-		if (!res.ok) console.error(res.text());
+		if (!checkOk(res)) return;
 		const data = await res.json();
 		bonusBunny = false;
 		if (data.success) refreshAll();
@@ -71,12 +84,20 @@
 				color: robotColor
 			})
 		});
-		if (!res.ok) console.error(res.text());
+		if (!checkOk(res)) return;
 		const data = await res.json();
 		if (data.success) refreshAll();
 	}
 </script>
 
+{#if tapError}
+	<div
+		role="alert"
+		class="fixed inset-x-0 top-0 z-50 bg-(--red) p-3 text-center text-xl text-(--white)"
+	>
+		{tapError}
+	</div>
+{/if}
 <button
 	class="fixed top-5 left-5 rounded-md bg-(--black2) p-2"
 	onclick={() => (blueOnLeft = !blueOnLeft)}>Swap Side</button

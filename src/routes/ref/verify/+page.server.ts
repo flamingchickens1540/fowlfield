@@ -12,17 +12,19 @@ export const actions = {
 	updateStack: async ({ request }) => {
 		const data = await request.formData();
 		const raw = data.get('cones')?.toString();
-		const pos = Number(data.get('pos')?.toString());
+		const posRaw = data.get('pos')?.toString() ?? '';
 
-		if (typeof raw !== 'string' || !Number.isInteger(pos) || pos < 0 || pos > 8) {
+		// regex, not Number(): Number('') and Number(' ') are 0 and would silently edit stack 0
+		if (typeof raw !== 'string' || !/^[0-8]$/.test(posRaw)) {
 			return fail(400, { message: 'Missing match data' });
 		}
+		const pos = Number(posRaw);
 
 		const cones: Cone[] = JSON.parse(raw);
 		const fieldData = currentMatch.fieldData;
 		fieldData[pos].cones = cones;
 		fieldData[pos].bonusActive = cones.includes(Cone.Bonus);
-		updateMatch({
+		await updateMatch({
 			...currentMatch,
 			fieldData
 		});

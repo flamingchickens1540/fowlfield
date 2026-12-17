@@ -6,7 +6,7 @@
 	import Input from '../components/input.svelte';
 	import Card from './../components/card.svelte';
 
-	const { data } = $props();
+	const { data, form } = $props();
 
 	let original: MatchData = $derived(data.currentMatch);
 	// eslint-disable-next-line svelte/prefer-writable-derived
@@ -149,11 +149,15 @@
 	<form
 		action="?/addMatch"
 		method="post"
-		use:enhance
-		onsubmit={() => goto(resolve('/scoring/match'))}
+		use:enhance={() =>
+			async ({ result, update }) => {
+				await update({ reset: false });
+				if (result.type === 'success') await goto(resolve('/scoring/match'));
+			}}
 	>
 		<input type="hidden" name="match" value={JSON.stringify(match)} />
 		<button disabled={!isValid || !isDirty} class="button-primary">Add New Match</button>
+		{#if form?.message}<p class="text-(--red)" role="alert">{form.message}</p>{/if}
 	</form>
 	<form
 		action="?/updateMatch"

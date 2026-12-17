@@ -54,6 +54,7 @@ export let currentMatch: MatchData = {
 	redScore: blankScorecard(),
 	blueScore: blankScorecard(),
 	refVerified: false,
+	finalized: false,
 	redRobots: createAlliance(),
 	blueRobots: createAlliance(),
 	redMiniBots: createAlliance(),
@@ -89,8 +90,12 @@ export async function startPhase(phase: MatchPhase) {
 	else if (phase == MatchPhase.Teleop) timerMs = 120000;
 	else if (phase == MatchPhase.PostMatch) tickTimer = false;
 	currentMatch.phase = phase;
+	void persistTimer();
 }
-export const toggleTick = async (state: boolean) => (tickTimer = state);
+export const toggleTick = async (state: boolean) => {
+	tickTimer = state;
+	void persistTimer();
+};
 
 export async function updateMatchTimer() {
 	if (currentMatch.phase == MatchPhase.PreMatch) {
@@ -114,18 +119,68 @@ export async function updateMatchTimer() {
 setInterval(updateMatchTimer, 500);
 
 export let lastedUpdatedMatch = Date.now();
+// The clock is saved with the match, so a restart can pick it up where it left off.
+const withTimer = (match: MatchData): MatchData => ({
+	...match,
+	timerState: { ms: timerMs, tick: tickTimer, at: Date.now() }
+});
+// Saved on phase changes and timer start/stop (not every tick): ms and `at` stay consistent, so
+// elapsed wall time since `at` is exactly how far the clock has run since.
+const persistTimer = () =>
+	updateMatchDB(withTimer(currentMatch)).catch((e) => console.error('could not save timer', e));
+
 export const updateMatch = async (match: MatchData, time: number = Date.now()) => {
 	lastedUpdatedMatch = time;
 	currentMatch = match;
-	await updateMatchDB(match);
+	await updateMatchDB(withTimer(match));
+};
+
+const NEXT_PHASE: Partial<Record<MatchPhase, MatchPhase>> = {
+	[MatchPhase.PreMatch]: MatchPhase.Auto,
+	[MatchPhase.Auto]: MatchPhase.PreTele,
+	[MatchPhase.PreTele]: MatchPhase.Teleop,
+	[MatchPhase.Teleop]: MatchPhase.PostMatch
+};
+const PHASE_MS: Partial<Record<MatchPhase, number>> = {
+	[MatchPhase.Auto]: 15000,
+	[MatchPhase.PreTele]: 2000,
+	[MatchPhase.Teleop]: 120000
+};
+
+/** After a restart: load the saved match and resume its clock, including time spent down. */
+export const restoreMatch = (match: MatchData) => {
+	currentMatch = match;
+	const saved = match.timerState;
+	if (!saved) return;
+	let phase = match.phase;
+	let left = saved.ms;
+	let tick = saved.tick;
+	if (tick) {
+		// a running PreMatch clock goes straight to Auto, so treat it as 0ms left
+		if (phase === MatchPhase.PreMatch) left = 0;
+		left -= Date.now() - saved.at;
+		for (let next = NEXT_PHASE[phase]; left <= 0 && next; next = NEXT_PHASE[phase]) {
+			phase = next;
+			left += PHASE_MS[phase] ?? 0;
+		}
+		if (phase === MatchPhase.PostMatch) tick = false;
+	}
+	currentMatch.phase = phase;
+	timerMs = Math.max(left, 0);
+	tickTimer = tick;
+	currentMatch.timer = getTimerString(timerMs);
 };
 export const newMatch = async (match: MatchData, time: number = Date.now()) => {
 	match.fieldData = newField();
 	match.redScore = blankScorecard();
 	match.blueScore = blankScorecard();
+	match.finalized = false;
+	match.phase = MatchPhase.PreMatch;
+	match.timerState = null;
+	// insert first: a duplicate key throws here and leaves the live match untouched
+	await addMatch(match);
 	lastedUpdatedMatch = time;
 	currentMatch = match;
-	await addMatch(match);
 };
 
 export const updateOnDeckMatch = async (match: OnDeckMatchData) => {

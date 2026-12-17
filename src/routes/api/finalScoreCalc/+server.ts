@@ -1,7 +1,7 @@
 import { currentMatch, updateMatch } from '#lib';
-import { updateRobot } from '#lib/server/db/index.ts';
+import { getRobots, updateRobots } from '#lib/server/db/index.ts';
 import { syncMatches, syncRankings } from '#lib/server/tba/index.ts';
-import { Cone, type Score } from '#lib/types.ts';
+import { Cone, type Robot, type Score } from '#lib/types.ts';
 import type { RequestHandler } from '@sveltejs/kit';
 
 export const POST: RequestHandler = async () => {
@@ -14,66 +14,70 @@ export const POST: RequestHandler = async () => {
 		score.total = 0;
 	}
 
+	// Recount from the cones. Auto points are NOT recounted (not knowable post-match; the ref sets
+	// them in verify), so bunny bonuses on auto cones are not rebuilt either.
 	for (const stack of currentMatch.fieldData) {
-		// cone counting
-		for (const c of stack.cones) {
+		stack.runs = 0; // recount from zero, otherwise runs from live scoring cap the recount
+		const bunnyAt = stack.cones.indexOf(Cone.Bonus);
+		stack.bonusActive = bunnyAt !== -1;
+		let streak = 0;
+		let prev: Cone | undefined;
+		stack.cones.forEach((c, i) => {
 			if (c === Cone.Bonus) {
-				stack.bonusActive = true;
-			} else {
-				(c === Cone.Red ? currentMatch.redScore : currentMatch.blueScore).cones++;
+				// a bonus cone breaks a streak and is worth nothing itself
+				streak = 0;
+				prev = undefined;
+				return;
 			}
-		}
-
-		// run counting
-		for (let i = 0; i < stack.cones.length && stack.runs < 2; i++) {
-			if (stack.cones[i] === Cone.Bonus) continue;
-			const color = stack.cones[i],
-				j = i;
-			while (i < stack.cones.length && stack.cones[i] === color) i++;
-			const added = Math.min(Math.floor((i - j) / 3), 2 - stack.runs);
-			if (added) {
-				const score = color === Cone.Red ? currentMatch.redScore : currentMatch.blueScore;
-				score.runs += added * 5;
-				stack.runs += added;
+			const score = c === Cone.Red ? currentMatch.redScore : currentMatch.blueScore;
+			score.cones++;
+			if (stack.bonusActive) score.bonusBunnyPoints++;
+			streak = c === prev ? streak + 1 : 1;
+			prev = c;
+			// every 3 in a row is a run (6 = 2 runs), max 2 per stack
+			if (streak % 3 === 0 && stack.runs < 2) {
+				score.runs += 5;
+				stack.runs++;
+				// a run only doubles if it completes after the bunny was placed
+				if (stack.bonusActive && i > bunnyAt) score.bonusBunnyPoints += 5;
 			}
-		}
+		});
+	}
 
-		// tic tac toe
-		const top = new Map<number, Cone | undefined>();
-		for (const field of currentMatch.fieldData) {
-			top.set(field.position, field.cones[field.cones.length - 1]);
-		}
-		const lines = [
-			// rows
-			[2, 3, 4],
-			[1, 9, 5],
-			[8, 7, 6],
-			// columns
-			[2, 1, 8],
-			[3, 9, 7],
-			[4, 5, 6],
-			// diagonals
-			[2, 9, 6],
-			[4, 9, 8]
-		];
+	// tic tac toe
+	const top = new Map<number, Cone | undefined>();
+	for (const field of currentMatch.fieldData) {
+		top.set(field.position, field.cones[field.cones.length - 1]);
+	}
+	const lines = [
+		// rows
+		[2, 3, 4],
+		[1, 9, 5],
+		[8, 7, 6],
+		// columns
+		[2, 1, 8],
+		[3, 9, 7],
+		[4, 5, 6],
+		// diagonals
+		[2, 9, 6],
+		[4, 9, 8]
+	];
 
-		const hasBonus = (pos: number) =>
-			currentMatch.fieldData.find((s) => s.position == pos)?.cones.includes(Cone.Bonus);
+	const hasBonus = (pos: number) =>
+		currentMatch.fieldData.find((s) => s.position == pos)?.cones.includes(Cone.Bonus);
 
-		for (const [a, b, c] of lines) {
-			const first = top.get(a);
-			if (first === undefined) continue;
+	for (const [a, b, c] of lines) {
+		const first = top.get(a);
+		if (first === undefined) continue;
 
-			if (first === top.get(b) && first === top.get(c)) {
-				if (first === Cone.Red) {
-					currentMatch.redScore.tickTackToes += 20;
-					if (hasBonus(a) || hasBonus(b) || hasBonus(c))
-						currentMatch.redScore.bonusBunnyPoints += 20;
-				} else if (first === Cone.Blue) {
-					currentMatch.blueScore.tickTackToes += 20;
-					if (hasBonus(a) || hasBonus(b) || hasBonus(c))
-						currentMatch.blueScore.bonusBunnyPoints += 20;
-				}
+		if (first === top.get(b) && first === top.get(c)) {
+			if (first === Cone.Red) {
+				currentMatch.redScore.tickTackToes += 20;
+				if (hasBonus(a) || hasBonus(b) || hasBonus(c)) currentMatch.redScore.bonusBunnyPoints += 20;
+			} else if (first === Cone.Blue) {
+				currentMatch.blueScore.tickTackToes += 20;
+				if (hasBonus(a) || hasBonus(b) || hasBonus(c))
+					currentMatch.blueScore.bonusBunnyPoints += 20;
 			}
 		}
 	}
@@ -85,36 +89,42 @@ export const POST: RequestHandler = async () => {
 		currentMatch.redScore.total += currentMatch.redScore[key];
 		currentMatch.blueScore.total += currentMatch.blueScore[key];
 	}
-	updateMatch(currentMatch);
 
-	// calc rankings
-	const slots = ['bot1', 'bot2', 'bot3'] as const;
-	if (currentMatch.blueScore.total == currentMatch.redScore.total) {
-		const tieRp = currentMatch.redScore.total + currentMatch.redScore.total / 4;
-		for (const slot of slots) {
-			currentMatch.redRobots[slot].RP += tieRp;
-			currentMatch.blueRobots[slot].RP += tieRp;
-			updateRobot(currentMatch.redRobots[slot]);
-			updateRobot(currentMatch.blueRobots[slot]);
+	// RP is awarded once per match, so pressing Finish twice (or retrying) can't double it.
+	// shortcut: re-scoring after finalize does not change RP; upgrade: store the RP awarded per match and apply the delta
+	// Read fresh robot rows: the copies inside the match were taken when it was queued and can be stale.
+	// Only qualification matches (qm1, q1) award RP; playoff and practice matches must not change rankings.
+	const awardsRp = /^qm?\d+$/i.test(currentMatch.key.trim());
+	if (awardsRp && !currentMatch.finalized) {
+		const { redScore, blueScore } = currentMatch;
+		const tie = redScore.total === blueScore.total;
+		const rp = (mine: number, theirs: number) =>
+			tie ? mine + mine / 4 : mine > theirs ? mine + theirs / 2 : mine;
+		const robots = await getRobots();
+		const updates: Robot[] = [];
+		const slots = ['bot1', 'bot2', 'bot3'] as const;
+		for (const [alliance, award] of [
+			[currentMatch.redRobots, rp(redScore.total, blueScore.total)],
+			[currentMatch.blueRobots, rp(blueScore.total, redScore.total)]
+		] as const) {
+			for (const slot of slots) {
+				const row = robots.find((r) => r.number === alliance[slot].number);
+				if (!row) continue;
+				row.RP += award;
+				alliance[slot].RP = row.RP;
+				updates.push(row);
+			}
 		}
-	} else {
-		const redWon = currentMatch.redScore.total > currentMatch.blueScore.total;
-		const [win, lose] = redWon
-			? [currentMatch.redScore.total, currentMatch.blueScore.total]
-			: [currentMatch.blueScore.total, currentMatch.redScore.total];
-		const winners = redWon ? currentMatch.redRobots : currentMatch.blueRobots;
-		const losers = redWon ? currentMatch.blueRobots : currentMatch.redRobots;
-		for (const slot of slots) {
-			winners[slot].RP += win + lose / 2;
-			losers[slot].RP += lose;
-			await updateRobot(winners[slot]);
-			await updateRobot(losers[slot]);
-		}
+		await updateRobots(updates);
+		currentMatch.finalized = true;
 	}
+	await updateMatch(currentMatch);
 
-	// push to tba
-	await syncMatches();
-	await syncRankings();
+	// push to TBA in the background: a TBA outage or hang must not block or fail the match.
+	// Every finalize re-sends all matches and the rankings, so a missed push heals on the next one.
+	void Promise.allSettled([syncMatches(), syncRankings()]).then((results) =>
+		results.forEach((r) => r.status === 'rejected' && console.error('TBA sync failed:', r.reason))
+	);
 
 	return Response.json({ success: true, currentMatch }, { status: 201 });
 };

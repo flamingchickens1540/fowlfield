@@ -21,7 +21,7 @@ export const actions = {
 		}
 
 		const match = JSON.parse(raw);
-		updateMatch(match);
+		await updateMatch(match);
 		startPhase(MatchPhase.PreMatch);
 	},
 	addMatch: async ({ request }) => {
@@ -33,7 +33,12 @@ export const actions = {
 		}
 
 		const match: MatchData = JSON.parse(raw);
-		newMatch(match);
+		try {
+			await newMatch(match);
+		} catch (error) {
+			console.error(error);
+			return fail(409, { message: `Could not add match "${match.key}": key already exists?` });
+		}
 		startPhase(MatchPhase.PreMatch);
 	}
 } satisfies Actions;
