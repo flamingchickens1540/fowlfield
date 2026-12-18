@@ -20,9 +20,15 @@ export const actions = {
 			return fail(400, { message: 'Missing match data' });
 		}
 
-		const match = JSON.parse(raw);
-		await updateMatch(match);
-		startPhase(MatchPhase.PreMatch);
+		// Only the robot slots are editable. Keep the live scores, cones, phase and clock.
+		const posted: MatchData = JSON.parse(raw);
+		await updateMatch({
+			...currentMatch,
+			redRobots: posted.redRobots,
+			blueRobots: posted.blueRobots,
+			redMiniBots: posted.redMiniBots,
+			blueMiniBots: posted.blueMiniBots
+		});
 	},
 	addMatch: async ({ request }) => {
 		const data = await request.formData();

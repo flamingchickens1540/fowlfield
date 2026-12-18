@@ -1,7 +1,13 @@
 <script lang="ts">
+	import { refreshAll } from '$app/navigation';
 	import Card from '../components/card.svelte';
 
 	const { data } = $props();
+
+	$effect(() => {
+		const id = setInterval(() => refreshAll(), 1000);
+		return () => clearInterval(id);
+	});
 	const match = $derived(data.onDeckMatch);
 	const slots = ['bot1', 'bot2', 'bot3'] as const;
 	const sides = [

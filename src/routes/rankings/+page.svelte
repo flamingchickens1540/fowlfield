@@ -1,5 +1,11 @@
 <script lang="ts">
+	import { refreshAll } from '$app/navigation';
 	const { data } = $props();
+
+	$effect(() => {
+		const id = setInterval(() => refreshAll(), 2000);
+		return () => clearInterval(id);
+	});
 	const robots = $derived(data.robots);
 
 	const SPEED = 40; // px/s

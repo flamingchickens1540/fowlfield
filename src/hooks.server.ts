@@ -25,7 +25,9 @@ if (latest) {
 
 export const handle: Handle = async ({ event, resolve }) => {
 	const onAuthPage = event.url.pathname === '/auth' || event.url.pathname.startsWith('/auth/');
-	if (onAuthPage) return resolve(event);
+	const onStreamPage =
+		event.url.pathname === '/stream' || event.url.pathname.startsWith('/stream/');
+	if (onAuthPage || onStreamPage) return resolve(event);
 	const sessionID = event.cookies.get('sessionID');
 
 	const session = sessionID ? await checkSession(sessionID) : { valid: false, renewed: false };
@@ -34,7 +36,6 @@ export const handle: Handle = async ({ event, resolve }) => {
 		if (session.renewed) event.cookies.set('sessionID', sessionID, sessionCookieOptions);
 	} else {
 		console.log(`${new Date().toLocaleTimeString()}: Action attempted with invalid session`);
-		// API callers (ref taps) get JSON they can show, not a redirect to an HTML login page
 		if (event.url.pathname.startsWith('/api/'))
 			return Response.json({ success: false, error: 'Not logged in' }, { status: 401 });
 		redirect(303, '/auth');

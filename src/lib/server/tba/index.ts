@@ -8,7 +8,9 @@ async function post(route: string, body: unknown) {
 	// TBA signature = md5(secret + path + body)
 	const sig = new Bun.CryptoHasher('md5').update(TBA_AUTH_SECRET + path + json).digest('hex');
 
-	const res = await fetch(`https://www.thebluealliance.com${path}`, {
+	// TBA_BASE_URL is a test hook (tests/ point it at a local mock); unset in production
+	const base = process.env.TBA_BASE_URL ?? 'https://www.thebluealliance.com';
+	const res = await fetch(`${base}${path}`, {
 		headers: { 'X-TBA-Auth-Id': TBA_AUTH_ID, 'X-TBA-Auth-Sig': sig },
 		method: 'POST',
 		body: json,
