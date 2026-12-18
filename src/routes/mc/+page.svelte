@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { refreshAll } from '$app/navigation';
-	import Card from '../components/card.svelte';
 
 	const { data } = $props();
 
@@ -16,36 +15,31 @@
 	] as const;
 </script>
 
-{#snippet field(label: string, value: string | number | null | undefined)}
-	<div class="relative w-full">
-		<div class="text-heading nunito block min-h-13 w-full px-2.5 pt-4 pb-2.5">{value ?? ''}</div>
-		<div
-			aria-hidden="true"
-			class="border-default-medium pointer-events-none absolute inset-0 -top-2 rounded-md border"
-		></div>
-		<span
-			class="text-body nunito pointer-events-none absolute top-0 left-3 origin-left -translate-y-1/2 scale-75 bg-(--bg,black) px-1"
-			>{label}</span
-		>
-	</div>
+{#snippet group(title: string, label: string, bots: Record<(typeof slots)[number], { number: string | number | null | undefined }>)}
+	<section class="flex flex-col gap-2">
+		<h3 class="nunito text-sm font-semibold tracking-widest text-(--grey) uppercase">{title}</h3>
+		<ul class="flex flex-col gap-2">
+			{#each slots as slot, i (slot)}
+				<li class="flex min-h-14 items-center justify-between rounded-xl bg-(--black2) px-4 py-2">
+					<span class="nunito text-base text-(--grey)">{label} {i + 1}</span>
+					<span class="text-3xl tabular-nums">{bots[slot].number || '—'}</span>
+				</li>
+			{/each}
+		</ul>
+	</section>
 {/snippet}
 
-<div class="flex h-screen w-screen justify-between gap-5">
+<div class="mx-auto flex min-h-dvh w-full max-w-4xl flex-col gap-4 p-3 sm:p-6 md:flex-row">
 	{#each sides as side (side.color)}
 		<div
-			class="flex size-full flex-col justify-center gap-5 rounded-lg border-5 p-4"
+			class="flex flex-1 flex-col gap-5 rounded-2xl border-2 p-4"
 			style="border-color: var(--{side.color})"
 		>
-			<Card title="Robots">
-				{#each slots as slot, i (slot)}
-					{@render field(`Robot ${i + 1} Number`, match[side.robots][slot].number)}
-				{/each}
-			</Card>
-			<Card title="MiniBots">
-				{#each slots as slot, i (slot)}
-					{@render field(`MiniBot ${i + 1} Number`, match[side.minis][slot].number)}
-				{/each}
-			</Card>
+			<h2 class="text-2xl tracking-wide uppercase" style="color: var(--{side.color})">
+				{side.color} Alliance
+			</h2>
+			{@render group('Robots', 'Robot', match[side.robots])}
+			{@render group('MiniBots', 'MiniBot', match[side.minis])}
 		</div>
 	{/each}
 </div>
