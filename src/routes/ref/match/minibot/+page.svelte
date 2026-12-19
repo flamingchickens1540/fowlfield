@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { MatchPhase } from '#lib/types.ts';
 	import { onDestroy } from 'svelte';
-	import { refreshAll } from '$app/navigation';
+	import { goto, refreshAll } from '$app/navigation';
+	import { resolve } from '$app/paths';
 
 	let locked = false;
 
@@ -63,7 +64,7 @@
 			<p class="text-4xl text-(--blue)">{match.blueScore.total}</p>
 		</div>
 		{#if match.phase == MatchPhase.PostMatch}
-			<button class="button-primary mt-1.5">Finish</button>
+			<button class="button-primary mt-1.5" onclick={() => goto(resolve('/ref'))}>Finish</button>
 		{/if}
 	</div>
 	<div
