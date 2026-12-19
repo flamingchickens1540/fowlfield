@@ -13,6 +13,10 @@
 	$effect.pre(() => {
 		match = $state.snapshot(original); // reset the editable copy when new data loads
 	});
+	$effect(() => {
+		const id = setInterval(() => refreshAll(), 1000);
+		return () => clearInterval(id);
+	});
 	let botNumbers: string[] = $derived(data.botNumbers);
 	let miniBotNumbers: string[] = $derived(data.miniBotNumbers);
 	let robots: Robot[] = $derived(data.robots);
