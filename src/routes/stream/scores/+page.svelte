@@ -1,8 +1,14 @@
 <script lang="ts">
+	import { refreshAll } from '$app/navigation';
 	import logo from '#lib/assets/cone-zone.png';
 	import { Card } from '#lib/types.ts';
 	import type { Robot } from '#lib/types.ts';
 	const { data } = $props();
+
+	$effect(() => {
+		const id = setInterval(() => refreshAll(), 500);
+		return () => clearInterval(id);
+	});
 	const match = $derived(data.currentMatch);
 	let winner = $derived.by(() => {
 		if (match.redScore.total > match.blueScore.total) return 'red';
@@ -33,7 +39,7 @@
 	</div>
 {/snippet}
 
-<div class="flex h-screen w-screen items-center justify-center bg-(--green4)">
+<div class="flex h-screen w-screen items-center justify-center bg-transparent">
 	<div class="relative flex h-180 w-280 flex-col rounded-sm border-2 border-(--black)">
 		{#if winner != 'blue'}
 			<div
@@ -130,3 +136,9 @@
 		</div>
 	</div>
 </div>
+
+<style>
+	:global(body) {
+		background-color: transparent;
+	}
+</style>

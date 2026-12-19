@@ -20,9 +20,15 @@ export const actions = {
 			return fail(400, { message: 'Missing match data' });
 		}
 
-		const match = JSON.parse(raw);
-		updateMatch(match);
-		startPhase(MatchPhase.PreMatch);
+		// Only the robot slots are editable. Keep the live scores, cones, phase and clock.
+		const posted: MatchData = JSON.parse(raw);
+		await updateMatch({
+			...currentMatch,
+			redRobots: posted.redRobots,
+			blueRobots: posted.blueRobots,
+			redMiniBots: posted.redMiniBots,
+			blueMiniBots: posted.blueMiniBots
+		});
 	},
 	addMatch: async ({ request }) => {
 		const data = await request.formData();
@@ -33,7 +39,12 @@ export const actions = {
 		}
 
 		const match: MatchData = JSON.parse(raw);
-		newMatch(match);
+		try {
+			await newMatch(match);
+		} catch (error) {
+			console.error(error);
+			return fail(409, { message: `Could not add match "${match.key}": key already exists?` });
+		}
 		startPhase(MatchPhase.PreMatch);
 	}
 } satisfies Actions;

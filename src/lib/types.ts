@@ -49,6 +49,9 @@ export enum MatchPhase {
 	PreTele = 'PreTele'
 }
 
+// Saved with the match so a restart can resume the clock: ms left, was it running, when it was saved.
+export type TimerState = { ms: number; tick: boolean; at: number };
+
 export type MatchData = {
 	key: string;
 	fieldData: Field[];
@@ -57,6 +60,8 @@ export type MatchData = {
 	redScore: Score;
 	blueScore: Score;
 	refVerified: boolean;
+	finalized: boolean;
+	timerState?: TimerState | null;
 	redRobots: {
 		bot1: Robot;
 		bot2: Robot;

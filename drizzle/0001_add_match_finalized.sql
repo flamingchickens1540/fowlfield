@@ -1,0 +1,1 @@
+ALTER TABLE `matches` ADD `finalized` integer DEFAULT false NOT NULL;

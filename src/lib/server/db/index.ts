@@ -2,7 +2,7 @@ import { drizzle } from 'drizzle-orm/libsql';
 import { createClient } from '@libsql/client';
 import * as schema from './schema';
 import { DATABASE_URL } from '$app/env/private';
-import { eq, lt } from 'drizzle-orm';
+import { eq, lt, sql } from 'drizzle-orm';
 import type { MatchData, Robot } from '#lib/types.ts';
 
 if (!DATABASE_URL) throw new Error('DATABASE_URL is not set');
@@ -21,16 +21,39 @@ export async function newSession() {
 	return sessionID;
 }
 
-export async function isValidSession(sessionId: string): Promise<boolean> {
+// One lifetime for the cookie and the DB row, so a browser never holds a cookie the server already rejects.
+export const SESSION_MS = 12 * 60 * 60 * 1000;
+export const sessionCookieOptions = {
+	path: '/',
+	httpOnly: true,
+	sameSite: 'lax',
+	secure: true,
+	maxAge: SESSION_MS / 1000
+} as const;
+const RENEW_AFTER_MS = 60 * 60 * 1000;
+
+/** `renewed` means the expiry was pushed out, so the caller should re-send the cookie. */
+export async function checkSession(
+	sessionId: string
+): Promise<{ valid: boolean; renewed: boolean }> {
 	const [session] = await db
 		.select()
 		.from(schema.sessions)
 		.where(eq(schema.sessions.sessionID, sessionId));
 
-	if (!session) return false;
+	if (!session) return { valid: false, renewed: false };
 
 	const age = Date.now() - session.issuedTime.getTime();
-	return age <= 3 * 60 * 60 * 1000;
+	if (age > SESSION_MS) return { valid: false, renewed: false };
+	// sliding expiry: a screen that stays open (display, ref tablet) never gets logged out
+	if (age > RENEW_AFTER_MS) {
+		await db
+			.update(schema.sessions)
+			.set({ issuedTime: new Date() })
+			.where(eq(schema.sessions.sessionID, sessionId));
+		return { valid: true, renewed: true };
+	}
+	return { valid: true, renewed: false };
 }
 
 export async function clearOldSessions() {
@@ -71,5 +94,9 @@ export async function updateMatch(data: MatchData) {
 }
 
 export async function getMatches() {
-	return (await db.select().from(schema.matches)) as MatchData[];
+	// insertion order: the last row is the most recently added match
+	return (await db
+		.select()
+		.from(schema.matches)
+		.orderBy(sql`rowid`)) as MatchData[];
 }

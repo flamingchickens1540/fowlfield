@@ -37,6 +37,14 @@
 
 <div class="flex h-fit w-screen justify-center">
 	<div class="fixed bottom-10 m-auto flex h-40 w-[60%] justify-between">
+		<div class="flex size-full items-center justify-end bg-(--blue) text-8xl">
+			<p class="mr-30">{match.blueScore.total}</p>
+		</div>
+		<div class="z-10 flex flex-col items-center justify-center gap-2 bg-(--white) p-2">
+			{#each slots as slot (slot)}
+				<p class="nunito text-2xl text-(--black)">{match.blueRobots[slot].number}</p>
+			{/each}
+		</div>
 		<div class="flex flex-col items-center justify-center gap-2 bg-(--white) p-2">
 			{#each slots as slot (slot)}
 				<p class="nunito text-2xl text-(--black)">{match.redRobots[slot].number}</p>
@@ -55,14 +63,7 @@
 			/>
 			<span class="text-6xl leading-none font-bold tabular-nums">{match.timer}</span>
 		</div>
-		<div class="flex size-full items-center justify-end bg-(--blue) text-8xl">
-			<p class="mr-30">{match.blueScore.total}</p>
-		</div>
-		<div class="z-10 flex flex-col items-center justify-center gap-2 bg-(--white) p-2">
-			{#each slots as slot (slot)}
-				<p class="nunito text-2xl text-(--black)">{match.blueRobots[slot].number}</p>
-			{/each}
-		</div>
+
 		<div
 			class="nunito absolute inset-x-0 top-full flex h-7 items-center justify-between bg-neutral-600 px-4 text-lg text-white"
 		>

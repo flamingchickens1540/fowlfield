@@ -12,17 +12,19 @@ export const actions = {
 	updateStack: async ({ request }) => {
 		const data = await request.formData();
 		const raw = data.get('cones')?.toString();
-		const pos = Number(data.get('pos')?.toString());
+		const posRaw = data.get('pos')?.toString() ?? '';
 
-		if (typeof raw !== 'string' || !pos) {
+		// regex, not Number(): Number('') and Number(' ') are 0 and would silently edit stack 0
+		if (typeof raw !== 'string' || !/^[0-8]$/.test(posRaw)) {
 			return fail(400, { message: 'Missing match data' });
 		}
+		const pos = Number(posRaw);
 
 		const cones: Cone[] = JSON.parse(raw);
 		const fieldData = currentMatch.fieldData;
 		fieldData[pos].cones = cones;
-		fieldData[pos].bonusActive = fieldData[pos - 1].cones.includes(Cone.Bonus);
-		updateMatch({
+		fieldData[pos].bonusActive = cones.includes(Cone.Bonus);
+		await updateMatch({
 			...currentMatch,
 			fieldData
 		});
@@ -35,9 +37,9 @@ export const actions = {
 		const redPenalty = data.get('redPenalty')?.toString();
 		const bluePenalty = data.get('bluePenalty')?.toString();
 		if (!redAuto || !blueAuto || !redPenalty || !bluePenalty)
-			throw fail(400, { message: 'missing data' });
+			return fail(400, { message: 'missing data' });
 		matchCopy.redScore.auto = Number(redAuto);
-		matchCopy.blueScore.auto = Number(bluePenalty);
+		matchCopy.blueScore.auto = Number(blueAuto);
 		matchCopy.redScore.penalty = Number(redPenalty);
 		matchCopy.blueScore.penalty = Number(bluePenalty);
 		matchCopy.refVerified = true;
