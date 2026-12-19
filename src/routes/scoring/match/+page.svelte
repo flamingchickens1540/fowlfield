@@ -117,7 +117,7 @@
 					])
 				)}
 				<div class="grid size-full grid-cols-3 grid-rows-3 gap-2 rounded-md p-2">
-					{#each [2, 3, 4, 1, 9, 5, 8, 7, 6] as pos (pos)}
+					{#each [6, 7, 8, 5, 9, 1, 4, 3, 2] as pos (pos)}
 						{@const bgColor =
 							top.get(pos) === Cone.Red
 								? 'bg-(--red)'
