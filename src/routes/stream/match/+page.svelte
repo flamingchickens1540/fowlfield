@@ -74,7 +74,7 @@
 </div>
 
 <div class="fixed top-5 right-5 grid grid-cols-3 gap-2">
-	{#each [8, 7, 6, 1, 9, 5, 2, 3, 4] as pos (pos)}
+	{#each [2, 3, 4, 1, 9, 5, 8, 7, 6] as pos (pos)}
 		{@const top = new Map(
 			match.fieldData.map((field): [number, Cone | undefined] => [
 				field.position,
