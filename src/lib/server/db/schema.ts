@@ -21,6 +21,8 @@ export const matches = sqliteTable('matches', {
 	timer: text('timer').notNull(),
 	// RP has been awarded for this match; makes finalize safe to repeat
 	finalized: integer('finalized', { mode: 'boolean' }).notNull().default(false),
+	// RP given to each alliance for this match, so a re-finalize can swap it for the new award
+	rpAwarded: text('rp_awarded', { mode: 'json' }).$type<{ red: number; blue: number }>(),
 	timerState: text('timer_state', { mode: 'json' }).$type<TimerState | null>(),
 	fieldData: text('field_data', { mode: 'json' }).$type<MatchData['fieldData']>().notNull(),
 	redScore: text('red_score', { mode: 'json' }).$type<MatchData['redScore']>().notNull(),

@@ -61,6 +61,7 @@ export type MatchData = {
 	blueScore: Score;
 	refVerified: boolean;
 	finalized: boolean;
+	rpAwarded?: { red: number; blue: number } | null;
 	timerState?: TimerState | null;
 	redRobots: {
 		bot1: Robot;

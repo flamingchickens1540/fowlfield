@@ -175,6 +175,7 @@ export const newMatch = async (match: MatchData, time: number = Date.now()) => {
 	match.redScore = blankScorecard();
 	match.blueScore = blankScorecard();
 	match.finalized = false;
+	match.rpAwarded = null;
 	match.phase = MatchPhase.PreMatch;
 	match.timerState = null;
 	// insert first: a duplicate key throws here and leaves the live match untouched
