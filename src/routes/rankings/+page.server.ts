@@ -1,6 +1,11 @@
 import { getRobots } from '#lib/server/db/index.ts';
+import { RobotType } from '#lib/types.ts';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async () => {
-	return { robots: await getRobots() };
+	let robots = await getRobots();
+	robots = robots.filter((r) => r.type == RobotType.Bot);
+	robots.sort((r) => r.RP);
+	console.log(robots);
+	return { robots };
 };
