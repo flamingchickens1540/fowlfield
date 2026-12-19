@@ -91,7 +91,7 @@ export const POST: RequestHandler = async () => {
 	// RP is awarded once per match; finalizing again swaps the stored award for the new one.
 	// Read fresh robot rows: the copies inside the match were taken when it was queued and can be stale.
 	// Only qualification matches (qm1, q1) award RP; playoff and practice matches must not change rankings.
-	const awardsRp = /^qm?\d+$/i.test(currentMatch.key.trim());
+	const awardsRp = currentMatch.key.includes('QM');
 	if (awardsRp) {
 		const { redScore, blueScore } = currentMatch;
 		const rp = (mine: number, theirs: number) =>
