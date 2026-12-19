@@ -47,7 +47,9 @@ export const POST: RequestHandler = async () => {
 	// tic tac toe
 	const top = new Map<number, Cone | undefined>();
 	for (const field of currentMatch.fieldData) {
-		top.set(field.position, field.cones[field.cones.length - 1]);
+		let topColor = field.cones[field.cones.length - 1];
+		if (topColor === Cone.Bonus) topColor = field.cones[field.cones.length - 2];
+		top.set(field.position, topColor);
 	}
 	const lines = [
 		// rows

@@ -19,8 +19,11 @@ const LINES = [
 /** Tic tac toe points per team, and how many of those are bonus-bunny points (+20 per line touching a bunny stack). */
 function scanLines() {
 	const top = new Map<number, Cone | undefined>();
-	for (const field of currentMatch.fieldData)
-		top.set(field.position, field.cones[field.cones.length - 1]);
+	for (const field of currentMatch.fieldData) {
+		let topColor = field.cones[field.cones.length - 1];
+		if (topColor === Cone.Bonus) topColor = field.cones[field.cones.length - 2];
+		top.set(field.position, topColor);
+	}
 	const hasBonus = (pos: number) =>
 		currentMatch.fieldData.find((s) => s.position == pos)?.cones.includes(Cone.Bonus);
 	const out = { red: { ttt: 0, bunny: 0 }, blue: { ttt: 0, bunny: 0 } };

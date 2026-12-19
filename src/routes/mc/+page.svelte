@@ -7,7 +7,7 @@
 		const id = setInterval(() => refreshAll(), 1000);
 		return () => clearInterval(id);
 	});
-	const match = $derived(data.currentMatch);
+	const match = $derived(data.onDeckMatch);
 	const slots = ['bot1', 'bot2', 'bot3'] as const;
 	const sides = [
 		{ color: 'red', robots: 'redRobots', minis: 'redMiniBots' },
