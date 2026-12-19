@@ -86,7 +86,7 @@
 				</form>
 			{/if}
 			<form
-				action="?/"
+				action="?/remoeve"
 				method="post"
 				use:enhance={({ cancel }) => {
 					if (!confirm(`Are you sure you want to delete ${robot.number}?`)) {
