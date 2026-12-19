@@ -22,11 +22,8 @@ export const POST: RequestHandler = async () => {
 		stack.bonusActive = bunnyAt !== -1;
 		let streak = 0;
 		let prev: Cone | undefined;
-		stack.cones.forEach((c, i) => {
+		stack.cones.forEach((c) => {
 			if (c === Cone.Bonus) {
-				// a bonus cone breaks a streak and is worth nothing itself
-				streak = 0;
-				prev = undefined;
 				return;
 			}
 			const score = c === Cone.Red ? currentMatch.redScore : currentMatch.blueScore;
@@ -38,8 +35,7 @@ export const POST: RequestHandler = async () => {
 			if (streak % 3 === 0 && stack.runs < 2) {
 				score.runs += 5;
 				stack.runs++;
-				// a run only doubles if it completes after the bunny was placed
-				if (stack.bonusActive && i > bunnyAt) score.bonusBunnyPoints += 5;
+				if (stack.bonusActive) score.bonusBunnyPoints += 5;
 			}
 		});
 	}
@@ -100,7 +96,10 @@ export const POST: RequestHandler = async () => {
 		const { redScore, blueScore } = currentMatch;
 		const rp = (mine: number, theirs: number) =>
 			mine === theirs ? mine + mine / 4 : mine > theirs ? mine + theirs / 2 : mine;
-		const next = { red: rp(redScore.total, blueScore.total), blue: rp(blueScore.total, redScore.total) };
+		const next = {
+			red: rp(redScore.total, blueScore.total),
+			blue: rp(blueScore.total, redScore.total)
+		};
 		const old = currentMatch.rpAwarded ?? { red: 0, blue: 0 };
 		const robots = await getRobots();
 		const updates: Robot[] = [];
