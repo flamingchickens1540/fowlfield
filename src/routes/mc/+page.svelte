@@ -7,7 +7,7 @@
 		const id = setInterval(() => refreshAll(), 1000);
 		return () => clearInterval(id);
 	});
-	const match = $derived(data.onDeckMatch);
+	const match = $derived(data.currentMatch);
 	const slots = ['bot1', 'bot2', 'bot3'] as const;
 	const sides = [
 		{ color: 'red', robots: 'redRobots', minis: 'redMiniBots' },
@@ -15,7 +15,11 @@
 	] as const;
 </script>
 
-{#snippet group(title: string, label: string, bots: Record<(typeof slots)[number], { number: string | number | null | undefined }>)}
+{#snippet group(
+	title: string,
+	label: string,
+	bots: Record<(typeof slots)[number], { number: string | number | null | undefined }>
+)}
 	<section class="flex flex-col gap-2">
 		<h3 class="nunito text-sm font-semibold tracking-widest text-(--grey) uppercase">{title}</h3>
 		<ul class="flex flex-col gap-2">
