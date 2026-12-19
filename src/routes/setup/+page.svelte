@@ -86,7 +86,7 @@
 				</form>
 			{/if}
 			<form
-				action="?/remoeve"
+				action="?/remove"
 				method="post"
 				use:enhance={({ cancel }) => {
 					if (!confirm(`Are you sure you want to delete ${robot.number}?`)) {
@@ -94,6 +94,7 @@
 					}
 				}}
 			>
+				<input type="hidden" name="Number" value={robot.number} />
 				<button class="button-destructive">Remove</button>
 			</form>
 		</div>
