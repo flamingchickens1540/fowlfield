@@ -136,3 +136,9 @@
 		</div>
 	</div>
 </div>
+
+<style>
+	:global(body) {
+		background-color: transparent;
+	}
+</style>
