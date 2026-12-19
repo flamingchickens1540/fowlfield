@@ -39,7 +39,7 @@
 	</div>
 {/snippet}
 
-<div class="flex h-screen w-screen items-center justify-center bg-(--green4)">
+<div class="flex h-screen w-screen items-center justify-center bg-transparent">
 	<div class="relative flex h-180 w-280 flex-col rounded-sm border-2 border-(--black)">
 		{#if winner != 'blue'}
 			<div
