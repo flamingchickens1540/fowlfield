@@ -5,7 +5,7 @@ import type { PageServerLoad } from './$types';
 export const load: PageServerLoad = async () => {
 	let robots = await getRobots();
 	robots = robots.filter((r) => r.type == RobotType.Bot);
-	robots.sort((r) => r.RP);
+	robots.sort((a, b) => b.RP - a.RP);
 	console.log(robots);
 	return { robots };
 };
