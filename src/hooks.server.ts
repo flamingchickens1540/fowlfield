@@ -2,11 +2,11 @@ import type { Handle } from '@sveltejs/kit/hooks';
 import {
 	clearOldSessions,
 	getMatches,
-	getRobots,
-	checkSession,
-	sessionCookieOptions
+	getRobots
+	// checkSession,
+	// sessionCookieOptions
 } from './lib/server/db';
-import { redirect } from '@sveltejs/kit';
+// import { redirect } from '@sveltejs/kit';
 import { currentMatch, restoreMatch, tickTimer } from '#lib';
 import type { Robot } from '#lib/types.ts';
 
@@ -28,18 +28,18 @@ export const handle: Handle = async ({ event, resolve }) => {
 	const onStreamPage =
 		event.url.pathname === '/stream' || event.url.pathname.startsWith('/stream/');
 	if (onAuthPage || onStreamPage) return resolve(event);
-	const sessionID = event.cookies.get('sessionID');
+	// const sessionID = event.cookies.get('sessionID');
 
-	const session = sessionID ? await checkSession(sessionID) : { valid: false, renewed: false };
-	if (sessionID && session.valid) {
-		event.locals.isAdmin = true;
-		if (session.renewed) event.cookies.set('sessionID', sessionID, sessionCookieOptions);
-	} else {
-		console.log(`${new Date().toLocaleTimeString()}: Action attempted with invalid session`);
-		if (event.url.pathname.startsWith('/api/'))
-			return Response.json({ success: false, error: 'Not logged in' }, { status: 401 });
-		redirect(303, '/auth');
-	}
+	// const session = sessionID ? await checkSession(sessionID) : { valid: false, renewed: false };
+	// if (sessionID && session.valid) {
+	// event.locals.isAdmin = true;
+	// if (session.renewed) event.cookies.set('sessionID', sessionID, sessionCookieOptions);
+	// } else {
+	// console.log(`${new Date().toLocaleTimeString()}: Action attempted with invalid session`);
+	// if (event.url.pathname.startsWith('/api/'))
+	// return Response.json({ success: false, error: 'Not logged in' }, { status: 401 });
+	// redirect(303, '/auth');
+	// }
 
 	const watchingRobotNumber = event.cookies.get('watchingRobot');
 	if (watchingRobotNumber) {
