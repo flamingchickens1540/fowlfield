@@ -5,6 +5,9 @@ import { Cone, type Robot, type Score } from '#lib/types.ts';
 import type { RequestHandler } from '@sveltejs/kit';
 
 export const POST: RequestHandler = async () => {
+	// totals the previous finalize awarded RP for; used to replace (not add to) that award
+	const prevRed = currentMatch.redScore.total;
+	const prevBlue = currentMatch.blueScore.total;
 	// reset for re-count
 	for (const score of [currentMatch.redScore, currentMatch.blueScore]) {
 		score.cones = 0;
@@ -92,27 +95,27 @@ export const POST: RequestHandler = async () => {
 		currentMatch.blueScore.total += currentMatch.blueScore[key];
 	}
 
-	// RP is awarded once per match, so pressing Finish twice (or retrying) can't double it.
-	// shortcut: re-scoring after finalize does not change RP; upgrade: store the RP awarded per match and apply the delta
+	// RP is awarded once per match; finalizing again replaces the earlier award with the new one.
+	// shortcut: the earlier award is rebuilt from the totals saved at the last finalize, so score edits between finalizes skew the delta; upgrade: store the RP awarded per match
 	// Read fresh robot rows: the copies inside the match were taken when it was queued and can be stale.
 	// Only qualification matches (qm1, q1) award RP; playoff and practice matches must not change rankings.
 	const awardsRp = /^qm?\d+$/i.test(currentMatch.key.trim());
-	if (awardsRp && !currentMatch.finalized) {
+	if (awardsRp) {
 		const { redScore, blueScore } = currentMatch;
-		const tie = redScore.total === blueScore.total;
 		const rp = (mine: number, theirs: number) =>
-			tie ? mine + mine / 4 : mine > theirs ? mine + theirs / 2 : mine;
+			mine === theirs ? mine + mine / 4 : mine > theirs ? mine + theirs / 2 : mine;
+		const was = currentMatch.finalized;
 		const robots = await getRobots();
 		const updates: Robot[] = [];
 		const slots = ['bot1', 'bot2', 'bot3'] as const;
-		for (const [alliance, award] of [
-			[currentMatch.redRobots, rp(redScore.total, blueScore.total)],
-			[currentMatch.blueRobots, rp(blueScore.total, redScore.total)]
+		for (const [alliance, award, old] of [
+			[currentMatch.redRobots, rp(redScore.total, blueScore.total), rp(prevRed, prevBlue)],
+			[currentMatch.blueRobots, rp(blueScore.total, redScore.total), rp(prevBlue, prevRed)]
 		] as const) {
 			for (const slot of slots) {
 				const row = robots.find((r) => r.number === alliance[slot].number);
 				if (!row) continue;
-				row.RP += award;
+				row.RP += award - (was ? old : 0);
 				alliance[slot].RP = row.RP;
 				updates.push(row);
 			}
