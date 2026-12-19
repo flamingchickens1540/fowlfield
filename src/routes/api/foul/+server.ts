@@ -5,8 +5,8 @@ import type { RequestHandler } from '@sveltejs/kit';
 export const POST: RequestHandler = async ({ request }) => {
 	const data = await request.json();
 	const color = data.color;
-	if (color == 'blue') currentMatch.redScore.penalty += 5;
-	else if (color == 'red') currentMatch.blueScore.penalty += 5;
+	if (color == 'blue') currentMatch.redScore.penalty += 10;
+	else if (color == 'red') currentMatch.blueScore.penalty += 10;
 	else throw new Error('Impossible foul color');
 	currentMatch.redScore.total = 0;
 	currentMatch.blueScore.total = 0;
