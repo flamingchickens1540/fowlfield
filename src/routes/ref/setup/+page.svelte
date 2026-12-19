@@ -1,8 +1,13 @@
 <script lang="ts">
 	import { MatchPhase } from '#lib/types.ts';
+	import { refreshAll } from '$app/navigation';
 
 	const { data } = $props();
 	const match = $derived(data.match);
+	$effect(() => {
+		const id = setInterval(() => refreshAll(), 1000);
+		return () => clearInterval(id);
+	});
 </script>
 
 <div class="flex flex-col items-center justify-center gap-5">
